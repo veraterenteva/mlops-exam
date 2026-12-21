@@ -180,13 +180,21 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         description="Run one stage of the Titanic pipeline."
     )
     parser.add_argument("stage", choices=sorted(STAGES), help="stage to run")
+    parser.add_argument(
+        "--raw-dir",
+        help="folder for downloaded data in the prepare stage (DVC uses data/raw)",
+    )
     return parser.parse_args(argv)
 
 
 def main(argv: list[str] | None = None) -> None:
     """Run the stage named on the command line and print what it did."""
-    stage = parse_args(argv).stage
-    print(json.dumps({"stage": stage, **STAGES[stage]()}))
+    args = parse_args(argv)
+    if args.stage == "prepare" and args.raw_dir is not None:
+        report = run_prepare(raw_dir=args.raw_dir)
+    else:
+        report = STAGES[args.stage]()
+    print(json.dumps({"stage": args.stage, **report}))
 
 
 if __name__ == "__main__":

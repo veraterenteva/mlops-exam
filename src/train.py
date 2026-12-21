@@ -3,12 +3,27 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pandas as pd
+import yaml
 from sklearn.ensemble import RandomForestClassifier
 
-MODEL_PARAMS: dict[str, int] = {"n_estimators": 100, "max_depth": 5, "random_state": 1}
+_MODEL_PARAMS_DEFAULT: dict[str, int] = {"n_estimators": 100, "max_depth": 5, "random_state": 1}
+_PARAMS_PATH = Path(__file__).resolve().parent.parent / "params.yaml"
+
+
+def _load_model_params() -> dict[str, int]:
+    if _PARAMS_PATH.exists():
+        data: dict[str, Any] = yaml.safe_load(_PARAMS_PATH.read_text()) or {}
+        train_params = data.get("train", {})
+        if train_params:
+            return {key: int(value) for key, value in train_params.items()}
+    return dict(_MODEL_PARAMS_DEFAULT)
+
+
+MODEL_PARAMS: dict[str, int] = _load_model_params()
 
 
 def train_model(X: pd.DataFrame, y: pd.Series) -> RandomForestClassifier:

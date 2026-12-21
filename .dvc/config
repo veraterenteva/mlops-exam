@@ -1,0 +1,5 @@
+[core]
+<<<<<<< HEAD
+    remote = local
+['remote "local"']
+    url = ../../.dvc-store

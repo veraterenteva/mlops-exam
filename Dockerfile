@@ -8,5 +8,6 @@ FROM python:3.14-slim
 WORKDIR /app
 ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 COPY --from=builder /app/.venv .venv
+COPY pyproject.toml uv.lock params.yaml ./
 COPY src/ src/
 CMD ["python", "-m", "src.pipeline", "prepare"]
