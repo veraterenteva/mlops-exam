@@ -38,6 +38,8 @@ coverage.json
 # ---- Local pipeline inputs and outputs ----
 /data/
 models/
+# DVC's local remote cache lives outside the repository (see .dvc/config).
+/.dvc-store/
 /mlflow.db
 /mlruns/
 

@@ -2,5 +2,6 @@
 !Dockerfile
 !pyproject.toml
 !uv.lock
+!params.yaml
 !src/
 src/__pycache__/

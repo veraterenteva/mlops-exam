@@ -1,0 +1,46 @@
+stages:
+  prepare:
+    cmd: python -m src.pipeline prepare --raw-dir data/raw
+    deps:
+      - src/data_loading.py
+      - src/pipeline.py
+      - src/preprocessing.py
+      - src/train.py
+      - params.yaml
+    outs:
+      - data/raw/train.csv
+      - data/raw/test.csv
+      - data/processed/train.csv
+      - data/processed/test.csv
+      - models/encoder.pkl
+    params:
+      - train.n_estimators
+      - train.max_depth
+      - train.random_state
+
+  train:
+    cmd: python -m src.pipeline train
+    deps:
+      - data/processed/train.csv
+      - src/pipeline.py
+      - src/train.py
+      - params.yaml
+    outs:
+      - models/model.pkl
+      - models/metrics.json:
+          cache: false
+    params:
+      - train.n_estimators
+      - train.max_depth
+      - train.random_state
+
+  predict:
+    cmd: python -m src.pipeline predict
+    deps:
+      - data/processed/test.csv
+      - models/model.pkl
+      - src/pipeline.py
+      - src/train.py
+    outs:
+      - models/submission.csv:
+          cache: false

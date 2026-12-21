@@ -1,0 +1,108 @@
+schema: '2.0'
+stages:
+  prepare:
+    cmd: python -m src.pipeline prepare --raw-dir data/raw
+    deps:
+    - path: params.yaml
+      hash: md5
+      md5: 90682de4f7dad9a762de73a9f78f63c4
+      size: 64
+    - path: src/data_loading.py
+      hash: md5
+      md5: ba568ab8c7e8c28ae9902c6b698ee5de
+      size: 2946
+    - path: src/pipeline.py
+      hash: md5
+      md5: f6eda4ed23abbc24f7b0297d4480e275
+      size: 6706
+    - path: src/preprocessing.py
+      hash: md5
+      md5: 84b2814a68d957a50237b799b836ba26
+      size: 3643
+    - path: src/train.py
+      hash: md5
+      md5: 451e8bbafeca31c1f4a7d59b29276f1a
+      size: 1629
+    params:
+      params.yaml:
+        train.max_depth: 5
+        train.n_estimators: 100
+        train.random_state: 1
+    outs:
+    - path: data/processed/test.csv
+      hash: md5
+      md5: a5ab71f9d4d1968a9a33ec82a96d6a4b
+      size: 25803
+    - path: data/processed/train.csv
+      hash: md5
+      md5: 6b59cdcc325506e07e3d5c4900b85a43
+      size: 24126
+    - path: data/raw/test.csv
+      hash: md5
+      md5: 61fdd54abdbf6a85b778e937122e1194
+      size: 60302
+    - path: data/raw/train.csv
+      hash: md5
+      md5: 61fdd54abdbf6a85b778e937122e1194
+      size: 60302
+    - path: models/encoder.pkl
+      hash: md5
+      md5: 82bb097dd26c1bb584bcf38eed1b526e
+      size: 956
+  train:
+    cmd: python -m src.pipeline train
+    deps:
+    - path: data/processed/train.csv
+      hash: md5
+      md5: 6b59cdcc325506e07e3d5c4900b85a43
+      size: 24126
+    - path: params.yaml
+      hash: md5
+      md5: 90682de4f7dad9a762de73a9f78f63c4
+      size: 64
+    - path: src/pipeline.py
+      hash: md5
+      md5: f6eda4ed23abbc24f7b0297d4480e275
+      size: 6706
+    - path: src/train.py
+      hash: md5
+      md5: 451e8bbafeca31c1f4a7d59b29276f1a
+      size: 1629
+    params:
+      params.yaml:
+        train.max_depth: 5
+        train.n_estimators: 100
+        train.random_state: 1
+    outs:
+    - path: models/metrics.json
+      hash: md5
+      md5: 26e293071cb595d45b35086bba2da3bf
+      size: 99
+    - path: models/model.pkl
+      hash: md5
+      md5: ed57d71b287710ce2f6bd4f537a14feb
+      size: 595426
+  predict:
+    cmd: python -m src.pipeline predict
+    deps:
+    - path: data/processed/test.csv
+      hash: md5
+      md5: a5ab71f9d4d1968a9a33ec82a96d6a4b
+      size: 25803
+    - path: models/model.pkl
+      hash: md5
+      md5: ed57d71b287710ce2f6bd4f537a14feb
+      size: 595426
+    - path: src/pipeline.py
+      hash: md5
+      md5: f6eda4ed23abbc24f7b0297d4480e275
+      size: 6706
+    - path: src/train.py
+      hash: md5
+      md5: 451e8bbafeca31c1f4a7d59b29276f1a
+      size: 1629
+    outs:
+    - path: models/submission.csv
+      hash: md5
+      md5: 14cb8966fee249ebf95ae9b7cf9a42c5
+      size: 6151

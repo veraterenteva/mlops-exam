@@ -60,7 +60,10 @@ docker compose down
 ├── src/            # source code (data loading, preprocessing, training)
 ├── tests/          # pytest test suite (TDD)
 ├── pyproject.toml  # project metadata + uv dependencies
-└── uv.lock         # locked dependencies
+├── uv.lock         # locked dependencies
+├── params.yaml     # model hyperparameters tracked by DVC
+├── dvc.yaml        # DVC pipeline (prepare, train, predict)
+└── dvc.lock        # DVC pipeline state and output hashes
 ```
 
 ## Environment
@@ -72,8 +75,27 @@ uv sync          # install base + dev dependencies
 uv run pytest    # run the test suite (with coverage)
 ```
 
-Base dependencies: `numpy`, `pandas`, `scikit-learn`.
-Dev dependencies: `pytest`, `pytest-cov`, `ruff`, `ty`.
+Base dependencies: `numpy`, `pandas`, `scikit-learn`, `pyyaml`, `mlflow`.
+Dev dependencies: `dvc`, `pytest`, `pytest-cov`, `ruff`, `ty`.
+
+## Reproduce with DVC
+
+The three stages are defined in `dvc.yaml`; their data and model outputs are
+tracked by DVC and the resolved run is committed in `dvc.lock`. Model
+hyperparameters are kept in `params.yaml` and read by the training code.
+
+```bash
+uv run dvc repro   # run only the changed stages, in order
+uv run dvc status  # show data/pipeline drift
+uv run dvc push    # send cached outputs to the local remote
+uv run dvc pull    # restore outputs from the local remote
+```
+
+The default remote is local: `../.dvc-store` relative to `.dvc/`, i.e. a
+`.dvc-store/` directory next to the repository. Change it with
+`uv run dvc remote add -d <name> <url>` (S3, GCS, SSH, etc.) to share data with
+other machines. `dvc repro` runs locally and downloads the public CSVs into
+`data/raw/` on the first run.
 
 ---
 
