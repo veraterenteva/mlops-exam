@@ -113,8 +113,8 @@ def test_load_data_missing_source_raises_clear_error(
         load_data("train", save_dir=tmp_path, source_url="https://example.invalid/train.csv")
 
 
-def test_load_data_default_save_dir_is_gitignored_data_raw() -> None:
-    assert DEFAULT_SAVE_DIR == Path("data/raw")
+def test_load_data_default_save_dir_is_outside_repository() -> None:
+    assert DEFAULT_SAVE_DIR == Path.home() / ".cache" / "mlops-exam" / "raw"
 
-    gitignore = Path(".gitignore").read_text(encoding="utf-8")
-    assert "data/raw/*" in gitignore
+    # The default save directory must never live inside the repository.
+    assert not str(DEFAULT_SAVE_DIR).startswith("data")
