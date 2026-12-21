@@ -1,15 +1,61 @@
 # mlops-exam
 
-MLOps exam project foundation — Titanic survival prediction pipeline.
+This project trains a random forest to predict Titanic passenger survival.
+Docker Compose runs the three pipeline stages in order and checks the predictions.
 
-The project follows a cookiecutter-style data-science layout with `src/` for
-source code and `tests/` for the test suite. Later phases add Docker, MLFlow,
-ONNX and other MLOps tooling on top of this base.
+## Run with Docker Compose
+
+Start Docker with Compose v2.20.2 or newer. Run these commands from the
+repository root. The first build and uncached downloads need internet access.
+
+```bash
+docker compose up --build --wait
+docker compose ps -a
+docker compose logs prepare train predict
+curl -fsS http://127.0.0.1:8000/health
+```
+
+Each stage starts after the previous one exits successfully. An exit code of
+zero is expected for all three jobs. Only the health service stays running.
+
+| Stage | Output on the host |
+| --- | --- |
+| `prepare` | Cached CSVs in `data/raw/`, encoded CSVs in `data/processed/` and `models/encoder.pkl` |
+| `train` | `models/model.pkl` and `models/metrics.json` with training accuracy |
+| `predict` | `models/submission.csv` with one prediction per test passenger |
+
+**Demo data.** The loader uses the same public CSV for both downloads.
+For a separate Kaggle test set, place the competition files at
+`data/raw/train.csv` and `data/raw/test.csv` before running the pipeline.
+Compose sets `MLOPS_RAW_DIR=/app/data/raw` to reuse these files. Outside
+Compose, the pipeline defaults to `~/.cache/mlops-exam/raw/`. Set
+`MLOPS_RAW_DIR=data/raw` to use the same files locally.
+Existing files take precedence over downloads. Training accuracy measures
+performance on the training rows only.
+
+The Docker healthcheck calls `GET /health` every 10 seconds after startup.
+A healthy response is HTTP 200 with `{"status":"ok"}`. The endpoint returns
+HTTP 503 if the submission is missing, empty, has the wrong columns, contains
+non-binary predictions, or fails to match the test passenger IDs in order.
+
+Stop the service and remove the containers with the command below. Bind mounts
+keep the data and models on the host. Running the pipeline again overwrites
+the processed files and model outputs.
+
+```bash
+docker compose down
+```
 
 ## Project structure
 
 ```
 .
+├── data/
+│   ├── raw/        # downloaded datasets (gitignored)
+│   └── processed/  # transformed datasets (gitignored)
+├── models/         # generated models, metrics and predictions (gitignored)
+├── Dockerfile      # shared Python runtime
+├── docker-compose.yml
 ├── notebooks/      # exploration notebooks
 ├── src/            # source code (data loading, preprocessing, training)
 ├── tests/          # pytest test suite (TDD)

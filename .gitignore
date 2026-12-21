@@ -35,6 +35,10 @@ coverage.json
 .cov/
 *.cover
 
+# ---- Local pipeline inputs and outputs ----
+/data/
+models/
+
 # ---- Generic data files (datasets must NOT be committed) ----
 *.csv
 *.tsv
