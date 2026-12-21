@@ -1,8 +1,8 @@
 """Remote loader for the Kaggle Titanic ``train.csv`` / ``test.csv`` datasets.
 
-Data is downloaded into ``data/raw/`` (gitignored) and never committed to the
-repository. The download logic is isolated in the ``_fetch`` helper so tests can
-monkeypatch it for offline execution.
+Data is downloaded into an OS cache directory outside the repository and is
+never committed. The download logic is isolated in the ``_fetch`` helper so
+tests can monkeypatch it for offline execution.
 """
 
 from __future__ import annotations
@@ -13,7 +13,8 @@ from pathlib import Path
 
 import pandas as pd
 
-DEFAULT_SAVE_DIR = Path("data/raw")
+# Downloaded data is kept outside the repository so it is never committed.
+DEFAULT_SAVE_DIR = Path.home() / ".cache" / "mlops-exam" / "raw"
 
 # Public remote sources for the Titanic competition data. No secrets are
 # hardcoded here; users can override the URL via ``load_data(source_url=...)``.
