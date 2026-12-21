@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: скачать код репозитория
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: установка Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+
+      - name: установка uv
+        uses: astral-sh/setup-uv@v10
+        with:
+          version: "0.13.1"
+          require-checksums: true
+
+      - name: установка зависимостей
+        run: uv sync --locked
+
+      - name: проверки ruff
+        run: uv run --no-sync ruff check src
+
+      - name: проверки тестов
+        run: uv run --no-sync pytest -q
+
+  docker-build:
+    needs: checks
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: скачать код репозитория
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Собрать Docker-образ
+        if: ${{ hashFiles('Dockerfile') != '' }}
+        run: docker build --tag mlops-exam:ci .
