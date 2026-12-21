@@ -118,6 +118,7 @@ def test_stages_run_from_the_command_line_in_order(
     frame.to_csv(raw / "train.csv", index=False)
     frame.to_csv(raw / "test.csv", index=False)
     monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("MLOPS_RAW_DIR", "data/raw")
 
     for stage in ("prepare", "train", "predict"):
         pipeline.main([stage])

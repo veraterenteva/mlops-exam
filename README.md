@@ -27,6 +27,9 @@ zero is expected for all three jobs. Only the health service stays running.
 **Demo data.** The loader uses the same public CSV for both downloads.
 For a separate Kaggle test set, place the competition files at
 `data/raw/train.csv` and `data/raw/test.csv` before running the pipeline.
+Compose sets `MLOPS_RAW_DIR=/app/data/raw` to reuse these files. Outside
+Compose, the pipeline defaults to `~/.cache/mlops-exam/raw/`. Set
+`MLOPS_RAW_DIR=data/raw` to use the same files locally.
 Existing files take precedence over downloads. Training accuracy measures
 performance on the training rows only.
 
@@ -53,6 +56,7 @@ docker compose down
 ├── models/         # generated models, metrics and predictions (gitignored)
 ├── Dockerfile      # shared Python runtime
 ├── docker-compose.yml
+├── notebooks/      # exploration notebooks
 ├── src/            # source code (data loading, preprocessing, training)
 ├── tests/          # pytest test suite (TDD)
 ├── pyproject.toml  # project metadata + uv dependencies
@@ -75,8 +79,8 @@ Dev dependencies: `pytest`, `pytest-cov`, `ruff`, `ty`.
 
 ## Notebook analysis (Titanic tutorial)
 
-Source: [`titanic-tutorial.ipynb`](titanic-tutorial.ipynb) — the Kaggle
-"Titanic — Machine Learning from Disaster" getting-started tutorial.
+Source: [`notebooks/titanic-tutorial.ipynb`](notebooks/titanic-tutorial.ipynb) — the
+Kaggle "Titanic — Machine Learning from Disaster" getting-started tutorial.
 
 ### Overview
 

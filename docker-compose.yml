@@ -8,6 +8,8 @@ services:
   prepare:
     <<: *stage
     build: .
+    environment:
+      MLOPS_RAW_DIR: /app/data/raw
 
   train:
     <<: *stage

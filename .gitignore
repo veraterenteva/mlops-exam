@@ -35,18 +35,11 @@ coverage.json
 .cov/
 *.cover
 
-# ---- Data (datasets must NOT be committed) ----
-data/raw/*
-data/processed/*
-data/interim/*
-data/external/*
-!data/raw/.gitkeep
-!data/processed/.gitkeep
-
-# ---- Models (trained artifacts must NOT be committed) ----
+# ---- Local pipeline inputs and outputs ----
+/data/
 models/
 
-# ---- Generic data files ----
+# ---- Generic data files (datasets must NOT be committed) ----
 *.csv
 *.tsv
 *.parquet

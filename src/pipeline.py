@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import pickle
 from collections.abc import Callable
 from pathlib import Path
@@ -31,7 +32,7 @@ Report = dict[str, int | float]
 
 
 def run_prepare(
-    raw_dir: str | Path = DEFAULT_SAVE_DIR,
+    raw_dir: str | Path | None = None,
     processed_dir: str | Path = PROCESSED_DIR,
     models_dir: str | Path = MODELS_DIR,
     source_url: str | None = None,
@@ -44,7 +45,7 @@ def run_prepare(
     Parameters
     ----------
     raw_dir:
-        Folder where ``load_data`` keeps the downloaded CSV files.
+        Defaults to ``MLOPS_RAW_DIR`` or the local download cache.
     processed_dir:
         Folder for the encoded train and test sets.
     models_dir:
@@ -57,6 +58,8 @@ def run_prepare(
     Report
         The sizes of the encoded sets and the number of features.
     """
+    if raw_dir is None:
+        raw_dir = os.environ.get("MLOPS_RAW_DIR", DEFAULT_SAVE_DIR)
     train = load_data("train", save_dir=raw_dir, source_url=source_url)
     test = load_data("test", save_dir=raw_dir, source_url=source_url)
     encoder = TitanicEncoder().fit(train)
