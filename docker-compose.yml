@@ -1,0 +1,43 @@
+x-stage: &stage
+  image: mlops-exam:local
+  volumes:
+    - ./data:/app/data
+    - ./models:/app/models
+
+services:
+  prepare:
+    <<: *stage
+    build: .
+
+  train:
+    <<: *stage
+    command: ["python", "-m", "src.pipeline", "train"]
+    depends_on:
+      prepare:
+        condition: service_completed_successfully
+
+  predict:
+    <<: *stage
+    command: ["python", "-m", "src.pipeline", "predict"]
+    depends_on:
+      train:
+        condition: service_completed_successfully
+
+  health:
+    image: mlops-exam:local
+    command: ["python", "-m", "src.health"]
+    volumes:
+      - ./data/processed:/app/data/processed:ro
+      - ./models:/app/models:ro
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      predict:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+      start_interval: 1s
