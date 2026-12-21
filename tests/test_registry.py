@@ -152,3 +152,26 @@ def test_equal_version_replaces_champion(
 
     assert registry.promote_if_better(equal) is True
     assert champion_version() == equal
+
+
+def test_load_champion_returns_equivalent_model_and_encoder(
+    fitted: tuple[BaseEstimator, TitanicEncoder],
+) -> None:
+    model, encoder = fitted
+    registry.promote_if_better(register_with_accuracy(fitted, 0.8))
+
+    loaded_model, loaded_encoder = registry.load_champion()
+
+    names = list(encoder.get_feature_names_out())
+    assert list(loaded_encoder.get_feature_names_out()) == names
+    sample = pd.DataFrame([[1] * len(names)], columns=names)
+    assert loaded_model.predict(sample).tolist() == model.predict(sample).tolist()
+
+
+def test_load_champion_without_alias_raises(
+    fitted: tuple[BaseEstimator, TitanicEncoder],
+) -> None:
+    register_with_accuracy(fitted, 0.8)
+
+    with pytest.raises(LookupError):
+        registry.load_champion()

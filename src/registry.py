@@ -9,6 +9,7 @@ from typing import Any
 
 import joblib
 import mlflow
+import mlflow.artifacts
 import mlflow.sklearn
 from mlflow import MlflowClient
 from mlflow.entities.model_registry import ModelVersion
@@ -90,3 +91,26 @@ def promote_if_better(version: int) -> bool:
 
     client.set_registered_model_alias(MODEL_NAME, CHAMPION_ALIAS, str(version))
     return True
+
+
+def load_champion() -> tuple[BaseEstimator, TitanicEncoder]:
+    '''Загрузить модель и энкодер версии, на которую указывает алиас champion.
+
+    Возвращает пару (модель, энкодер). Энкодер нужно применять к сырым данным
+    перед моделью. Если алиас ещё никому не назначен, выбрасывает LookupError.
+    '''
+    client = get_client()
+    aliases = client.get_registered_model(MODEL_NAME).aliases
+    if CHAMPION_ALIAS not in aliases:
+        raise LookupError(f"Алиас {CHAMPION_ALIAS} ещё не назначен ни одной версии.")
+
+    version = client.get_model_version_by_alias(MODEL_NAME, CHAMPION_ALIAS)
+    if version.run_id is None:
+        raise ValueError(f"У версии {version.version} нет связанного запуска MLflow.")
+
+    model = mlflow.sklearn.load_model(f"models:/{MODEL_NAME}@{CHAMPION_ALIAS}")
+    encoder_path = mlflow.artifacts.download_artifacts(
+        run_id=version.run_id,
+        artifact_path=f"{ENCODER_ARTIFACT_DIR}/{ENCODER_FILE_NAME}",
+    )
+    return model, joblib.load(encoder_path)
