@@ -93,3 +93,62 @@ def test_register_candidate_saves_encoder_artifact(
     assert [item.path for item in artifacts] == [
         f"{registry.ENCODER_ARTIFACT_DIR}/{registry.ENCODER_FILE_NAME}"
     ]
+
+
+def register_with_accuracy(
+    fitted: tuple[BaseEstimator, TitanicEncoder], accuracy: float
+) -> int:
+    '''Зарегистрировать версию с заданной accuracy и вернуть её номер.'''
+    model, encoder = fitted
+    version = registry.register_candidate(model, encoder, {}, {"accuracy": accuracy})
+    return int(version.version)
+
+
+def champion_version() -> int:
+    '''Вернуть номер версии, на которую указывает алиас champion.'''
+    client = registry.get_client()
+    return int(
+        client.get_model_version_by_alias(
+            registry.MODEL_NAME, registry.CHAMPION_ALIAS
+        ).version
+    )
+
+
+def test_first_version_becomes_champion(
+    fitted: tuple[BaseEstimator, TitanicEncoder],
+) -> None:
+    version = register_with_accuracy(fitted, 0.7)
+
+    assert registry.promote_if_better(version) is True
+    assert champion_version() == version
+
+
+def test_better_version_replaces_champion(
+    fitted: tuple[BaseEstimator, TitanicEncoder],
+) -> None:
+    registry.promote_if_better(register_with_accuracy(fitted, 0.7))
+    better = register_with_accuracy(fitted, 0.8)
+
+    assert registry.promote_if_better(better) is True
+    assert champion_version() == better
+
+
+def test_worse_version_keeps_champion(
+    fitted: tuple[BaseEstimator, TitanicEncoder],
+) -> None:
+    first = register_with_accuracy(fitted, 0.8)
+    registry.promote_if_better(first)
+    worse = register_with_accuracy(fitted, 0.7)
+
+    assert registry.promote_if_better(worse) is False
+    assert champion_version() == first
+
+
+def test_equal_version_replaces_champion(
+    fitted: tuple[BaseEstimator, TitanicEncoder],
+) -> None:
+    registry.promote_if_better(register_with_accuracy(fitted, 0.8))
+    equal = register_with_accuracy(fitted, 0.8)
+
+    assert registry.promote_if_better(equal) is True
+    assert champion_version() == equal

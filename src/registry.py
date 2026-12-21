@@ -62,3 +62,31 @@ def register_candidate(
             mlflow.log_artifact(str(encoder_path), ENCODER_ARTIFACT_DIR)
 
         return mlflow.register_model(info.model_uri, MODEL_NAME)
+
+
+def get_metric(client: MlflowClient, version: int) -> float:
+    '''Вернуть значение метрики отбора для версии модели из её запуска.'''
+    model_version = client.get_model_version(MODEL_NAME, str(version))
+    if model_version.run_id is None:
+        raise ValueError(f"У версии {version} нет связанного запуска MLflow.")
+    return client.get_run(model_version.run_id).data.metrics[METRIC_NAME]
+
+
+def promote_if_better(version: int) -> bool:
+    '''Перевести алиас champion на версию, если её метрика не хуже текущей.
+
+    Если champion ещё нет, им становится переданная версия. При равных
+    метриках побеждает более новая версия. Возвращает True, если алиас
+    перемещён, и False, если текущий champion остался прежним.
+    '''
+    client = get_client()
+    aliases = client.get_registered_model(MODEL_NAME).aliases
+    current = aliases.get(CHAMPION_ALIAS)
+
+    if current is not None and get_metric(client, int(current)) > get_metric(
+        client, version
+    ):
+        return False
+
+    client.set_registered_model_alias(MODEL_NAME, CHAMPION_ALIAS, str(version))
+    return True
