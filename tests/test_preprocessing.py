@@ -2,7 +2,7 @@
 
 import pandas as pd
 import pytest
-
+from sklearn.exceptions import NotFittedError
 from src.preprocessing import FEATURES, TitanicEncoder, select_features
 
 
@@ -79,5 +79,5 @@ def test_transform_before_fit_raises() -> None:
     encoder = TitanicEncoder()
     df = pd.DataFrame({"Pclass": [1], "Sex": ["male"], "SibSp": [0], "Parch": [0]})
 
-    with pytest.raises(Exception):
+    with pytest.raises(NotFittedError):
         encoder.transform(df)

@@ -4,7 +4,6 @@ from pathlib import Path
 
 import pandas as pd
 import pytest
-
 from src.data_loading import DEFAULT_SAVE_DIR, load_data
 
 TRAIN_COLUMNS = [
