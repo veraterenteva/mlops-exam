@@ -38,6 +38,8 @@ coverage.json
 # ---- Local pipeline inputs and outputs ----
 /data/
 models/
+/mlflow.db
+/mlruns/
 
 # ---- Generic data files (datasets must NOT be committed) ----
 *.csv
