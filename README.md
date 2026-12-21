@@ -46,6 +46,58 @@ the processed files and model outputs.
 docker compose down
 ```
 
+## Model Registry
+
+Model versions are stored in the MLflow registry. By default it is a local
+sqlite database `mlflow.db` in the project root; override the address with the
+`MLFLOW_TRACKING_URI` environment variable. The model is named
+`titanic-survival-classifier`, and the `champion` alias points to the version
+with the best `accuracy`.
+
+| Function in `src/registry.py` | What it does |
+| --- | --- |
+| `register_candidate(model, encoder, params, metrics)` | Logs a run and registers a new model version. The encoder is saved as an artifact of the same run as the model. |
+| `promote_if_better(version)` | Moves `champion` to the version if its `accuracy` is not worse than the current one. On a tie the newer version wins. |
+| `load_champion()` | Returns the `(model, encoder)` pair of the `champion` version. Raises `LookupError` if the alias is not assigned. |
+
+```python
+from src.registry import load_champion, promote_if_better, register_candidate
+
+version = register_candidate(model, encoder, params, {"accuracy": 0.81})
+promote_if_better(version.version)
+model, encoder = load_champion()
+```
+
+Predict on the test data with the `champion` model:
+
+```bash
+uv run python -m src.predict_registry
+```
+
+The result is written to `models/submission_registry.csv`; the
+`models/submission.csv` of the regular `predict` stage is left untouched. The
+data comes from `MLOPS_RAW_DIR` or the `~/.cache/mlops-exam/raw/` cache, as in
+the pipeline.
+
+Browse versions and metrics in the browser:
+
+```bash
+uv run mlflow ui --backend-store-uri sqlite:///mlflow.db
+```
+
+**Limitations.**
+
+- The registry does not compute metrics: `accuracy` is passed in as a ready
+  value. The pipeline currently logs only `train_accuracy` on the training
+  rows, so `champion` should be chosen by a metric on a held-out set.
+- The pipeline does not call `register_candidate` and `promote_if_better` yet,
+  so `champion` does not exist until a version is registered manually.
+- The encoder is loaded with `joblib.load`, which uses pickle. Load artifacts
+  only from a trusted store.
+- The registry tests use a temporary sqlite database and do not touch
+  `mlflow.db`:
+  `uv run pytest tests/test_registry.py tests/test_predict_registry.py`.
+
 ## Project structure
 
 ```
