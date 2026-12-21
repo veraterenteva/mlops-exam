@@ -17,6 +17,7 @@ from pathlib import Path
 
 import mlflow
 import pandas as pd
+from sklearn.metrics import precision_score, recall_score
 
 from src.data_loading import DEFAULT_SAVE_DIR, load_data
 from src.preprocessing import TitanicEncoder
@@ -85,9 +86,6 @@ def run_prepare(
         "test_rows": len(encoded_test),
         "features": len(encoder.get_feature_names_out()),
     }
-    with mlflow.start_run(run_name="prepare"):
-        mlflow.log_metrics(report)
-        mlflow.log_artifact(str(models_dir / "encoder.pkl"))
     return report
 
 
@@ -120,16 +118,23 @@ def run_train(
     with mlflow.start_run(run_name="train"):
         mlflow.log_params(MODEL_PARAMS)
         model = train_model(features, frame[LABEL])
-        accuracy = float((predict(model, features) == frame[LABEL].to_numpy()).mean())
-        report = {"rows": len(frame), "train_accuracy": round(accuracy, 4)}
+        predictions = predict(model, features)
+        accuracy = float((predictions == frame[LABEL].to_numpy()).mean())
+        report = {
+            "rows": len(frame),
+            "train_accuracy": round(accuracy, 4),
+            "train_precision": round(float(precision_score(frame[LABEL], predictions, zero_division=0)), 4),
+            "train_recall": round(float(recall_score(frame[LABEL], predictions, zero_division=0)), 4),
+        }
 
         with (models_dir / "model.pkl").open("wb") as file:
             pickle.dump(model, file)
-        metrics = {**MODEL_PARAMS, "train_accuracy": report["train_accuracy"]}
+        metrics = {**MODEL_PARAMS, **{key: value for key, value in report.items() if key != "rows"}}
         (models_dir / "metrics.json").write_text(json.dumps(metrics, indent=2) + "\n")
 
         mlflow.log_metrics(report)
         mlflow.log_artifact(str(models_dir / "model.pkl"))
+        mlflow.log_artifact(str(models_dir / "encoder.pkl"))
         mlflow.log_artifact(str(models_dir / "metrics.json"))
     return report
 
@@ -159,9 +164,6 @@ def run_predict(
     submission_path = Path(models_dir) / "submission.csv"
     save_submission(frame[ID], predictions, submission_path)
     report = {"rows": len(frame), "survived": int(predictions.sum())}
-    with mlflow.start_run(run_name="predict"):
-        mlflow.log_metrics(report)
-        mlflow.log_artifact(str(submission_path))
     return report
 
 
