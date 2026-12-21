@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pandas as pd
 import pytest
+
 from src.data_loading import DEFAULT_SAVE_DIR, load_data
 
 TRAIN_COLUMNS = [
@@ -41,7 +42,7 @@ def train_csv(tmp_path: Path) -> Path:
             "Embarked": ["S", "C"],
         }
     )
-    path = tmp_path / "train.csv"
+    path = tmp_path / "source_train.csv"
     df.to_csv(path, index=False)
     return path
 
