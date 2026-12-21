@@ -43,6 +43,9 @@ data/external/*
 !data/raw/.gitkeep
 !data/processed/.gitkeep
 
+# ---- Models (trained artifacts must NOT be committed) ----
+models/
+
 # ---- Generic data files ----
 *.csv
 *.tsv
