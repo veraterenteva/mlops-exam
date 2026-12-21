@@ -54,3 +54,4 @@ models/
 # ---- OS / misc ----
 .DS_Store
 Thumbs.db
+/data
