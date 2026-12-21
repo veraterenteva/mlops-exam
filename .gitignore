@@ -51,6 +51,11 @@ models/
 *.xls
 *.jsonl
 
+# ---- MLflow ----
+mlflow.db
+mlruns/
+mlartifacts/
+
 # ---- OS / misc ----
 .DS_Store
 Thumbs.db
