@@ -15,6 +15,7 @@ import pickle
 from collections.abc import Callable
 from pathlib import Path
 
+import mlflow
 import pandas as pd
 
 from src.data_loading import DEFAULT_SAVE_DIR, load_data
@@ -79,11 +80,15 @@ def run_prepare(
     with (models_dir / "encoder.pkl").open("wb") as file:
         pickle.dump(encoder, file)
 
-    return {
+    report = {
         "train_rows": len(encoded_train),
         "test_rows": len(encoded_test),
         "features": len(encoder.get_feature_names_out()),
     }
+    with mlflow.start_run(run_name="prepare"):
+        mlflow.log_metrics(report)
+        mlflow.log_artifact(str(models_dir / "encoder.pkl"))
+    return report
 
 
 def run_train(
@@ -109,17 +114,24 @@ def run_train(
     """
     frame = pd.read_csv(Path(processed_dir) / "train.csv")
     features = frame.drop(columns=[LABEL])
-    model = train_model(features, frame[LABEL])
-    accuracy = float((predict(model, features) == frame[LABEL].to_numpy()).mean())
-
     models_dir = Path(models_dir)
     models_dir.mkdir(parents=True, exist_ok=True)
-    with (models_dir / "model.pkl").open("wb") as file:
-        pickle.dump(model, file)
-    metrics = {**MODEL_PARAMS, "train_accuracy": round(accuracy, 4)}
-    (models_dir / "metrics.json").write_text(json.dumps(metrics, indent=2) + "\n")
 
-    return {"rows": len(frame), "train_accuracy": round(accuracy, 4)}
+    with mlflow.start_run(run_name="train"):
+        mlflow.log_params(MODEL_PARAMS)
+        model = train_model(features, frame[LABEL])
+        accuracy = float((predict(model, features) == frame[LABEL].to_numpy()).mean())
+        report = {"rows": len(frame), "train_accuracy": round(accuracy, 4)}
+
+        with (models_dir / "model.pkl").open("wb") as file:
+            pickle.dump(model, file)
+        metrics = {**MODEL_PARAMS, "train_accuracy": report["train_accuracy"]}
+        (models_dir / "metrics.json").write_text(json.dumps(metrics, indent=2) + "\n")
+
+        mlflow.log_metrics(report)
+        mlflow.log_artifact(str(models_dir / "model.pkl"))
+        mlflow.log_artifact(str(models_dir / "metrics.json"))
+    return report
 
 
 def run_predict(
@@ -144,8 +156,13 @@ def run_predict(
     with (Path(models_dir) / "model.pkl").open("rb") as file:
         model = pickle.load(file)
     predictions = predict(model, frame.drop(columns=[ID]))
-    save_submission(frame[ID], predictions, Path(models_dir) / "submission.csv")
-    return {"rows": len(frame), "survived": int(predictions.sum())}
+    submission_path = Path(models_dir) / "submission.csv"
+    save_submission(frame[ID], predictions, submission_path)
+    report = {"rows": len(frame), "survived": int(predictions.sum())}
+    with mlflow.start_run(run_name="predict"):
+        mlflow.log_metrics(report)
+        mlflow.log_artifact(str(submission_path))
+    return report
 
 
 STAGES: dict[str, Callable[[], Report]] = {
