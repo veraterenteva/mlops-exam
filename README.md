@@ -3,16 +3,14 @@
 MLOps exam project foundation — Titanic survival prediction pipeline.
 
 The project follows a cookiecutter-style data-science layout with `src/` for
-source code, `tests/` for the test suite, and `data/` for raw/processed data.
-Later phases add Docker, MLFlow, ONNX and other MLOps tooling on top of this base.
+source code and `tests/` for the test suite. Later phases add Docker, MLFlow,
+ONNX and other MLOps tooling on top of this base.
 
 ## Project structure
 
 ```
 .
-├── data/
-│   ├── raw/        # downloaded datasets (gitignored)
-│   └── processed/  # transformed datasets (gitignored)
+├── notebooks/      # exploration notebooks
 ├── src/            # source code (data loading, preprocessing, training)
 ├── tests/          # pytest test suite (TDD)
 ├── pyproject.toml  # project metadata + uv dependencies
@@ -35,8 +33,8 @@ Dev dependencies: `pytest`, `pytest-cov`, `ruff`, `ty`.
 
 ## Notebook analysis (Titanic tutorial)
 
-Source: [`titanic-tutorial.ipynb`](titanic-tutorial.ipynb) — the Kaggle
-"Titanic — Machine Learning from Disaster" getting-started tutorial.
+Source: [`notebooks/titanic-tutorial.ipynb`](notebooks/titanic-tutorial.ipynb) — the
+Kaggle "Titanic — Machine Learning from Disaster" getting-started tutorial.
 
 ### Overview
 
